@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import StateProfile from "./StateProfile.jsx";
+import { stateFromFeelings, usualState } from "./profileModel.js";
 
 const chemicals = {
   oxytocin: { label: "Feeling connected", color: "#f472b6", glow: "#f472b680", icon: "◈", desc: "Warmth, trust & belonging", science: "Oxytocin" },
@@ -246,7 +248,7 @@ const categories = ["Body", "Mind", "With Others", "Mind-Body"];
 const effortColors = { Low: "#34d399", Medium: "#fbbf24", High: "#f87171" };
 
 export default function NeuroMatrix() {
-  const [step, setStep] = useState(0); // 0=intro, 1=form, 2=results
+  const [step, setStep] = useState(0); // 0=intro, 1=form, 2=results, 3=plan, 4=profile
   const [userNote, setUserNote] = useState("");
   const [selectedSituations, setSelectedSituations] = useState([]);
   const [selectedGoals, setSelectedGoals] = useState([]);
@@ -259,6 +261,19 @@ export default function NeuroMatrix() {
   const [viewMode, setViewMode] = useState("cards");
   const [savedPractices, setSavedPractices] = useState([]);
   const [dismissedPractices, setDismissedPractices] = useState([]);
+
+  const [profileName, setProfileName] = useState("");
+  const [profileState, setProfileState] = useState(usualState);
+  const [profileFrom, setProfileFrom] = useState({ step: 0, feelings: "" });
+
+  // The sliders start from the feelings picked in the form, and keep the
+  // user's own settings unless those feelings have changed since.
+  const openProfile = () => {
+    const feelings = selectedSituations.join();
+    if (feelings !== profileFrom.feelings) setProfileState(stateFromFeelings(selectedSituations));
+    setProfileFrom({ step, feelings });
+    setStep(4);
+  };
 
   const toggleSave = (item) => {
     setSavedPractices(prev =>
@@ -330,6 +345,7 @@ Keep it human, grounded, and science-backed — not generic. No bullet points. J
     setSelectedGoals([]); setSelectedEffort([]); setSelectedCategories([]);
     setResults([]); setAiInsight(""); setExpanded(null);
     setSavedPractices([]); setDismissedPractices([]);
+    setProfileName(""); setProfileState(usualState()); setProfileFrom({ step: 0, feelings: "" });
   };
 
   
@@ -396,8 +412,9 @@ Keep it human, grounded, and science-backed — not generic. No bullet points. J
                 </div>
               ))}
             </div>
-            <div style={{ textAlign: "center", marginTop: 24 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center", marginTop: 24 }}>
               <button className="btn-primary" onClick={() => setStep(1)}>Find My Protocol →</button>
+              <button className="pill" onClick={openProfile} style={{ padding: "12px 24px" }}>Make My Profile Card</button>
             </div>
           </div>
         )}
@@ -644,8 +661,9 @@ Keep it human, grounded, and science-backed — not generic. No bullet points. J
                   </div>
                 )}
 
-                <div style={{ textAlign: "center", marginTop: 28 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center", marginTop: 28 }}>
                   <button className="pill" onClick={reset} style={{ padding: "10px 24px" }}>← Start Over</button>
+                  <button className="pill" onClick={openProfile} style={{ padding: "10px 24px" }}>Make My Profile Card</button>
                 </div>
               </div>
 
@@ -704,6 +722,15 @@ Keep it human, grounded, and science-backed — not generic. No bullet points. J
               )}
             </div>
           </div>
+        )}
+
+        {/* Step 4: Profile card to save and share */}
+        {step === 4 && (
+          <StateProfile
+            name={profileName} setName={setProfileName}
+            state={profileState} setState={setProfileState}
+            onBack={() => setStep(profileFrom.step)}
+          />
         )}
 
         {/* Step 3: Activity Plan */}
